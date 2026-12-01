@@ -82,7 +82,7 @@ NB01043100 4,605.0→1,129.6／4,611.7→1,144.9／4,974.5→1,311.0／5,303.2�
 | S11 | ✅ | 同檔「S11 重試成功」「S11 重試再失敗」「S11 重試得到版本不符」「S11 重試在途時導覽到另一代號」；共用斷言「meta.json 請求數不得增加」「shard 請求數不得增加」「#detail 的 mutation」為空 |
 | S12 | ✅ | 同檔「S12 meta 放行且版本相符」「S12 meta 放行但版本不符」「S12 meta 500 → 維持無外洩；retry-core 後 …」兩支；扣住期間以 `trackIndexLeak` 持續觀察，斷言「index 衍生內容曾經出現過」為全 false |
 | S13 | ✅ | `e2e/startup-deeplink.spec.mjs` 7 支「S13 …」（兩個有效代號、`?view=upcoming`、兩種主要資源失敗、預告零 mutation、比較零 mutation＋chip 品名、`selectMeta` 回 null 的合成代號） |
-| S14 | ✅ | `tests/test_build.py`：`test_s14_routing_guard_fails_publish_and_writes_nothing`（四種注入 × `allow_anomaly`）、`test_s14_longest_prefix_matches_independent_expectation`、`test_s14_routing_guard_honours_nested_prefixes`。實際資料的證據依規格為排程 build 本身，**合併後首次排程 build 尚未發生** |
+| S14 | ✅ | `tests/test_build.py`：`test_s14_routing_guard_fails_publish_and_writes_nothing`（四種注入 × `allow_anomaly`）、`test_s14_longest_prefix_matches_independent_expectation`、`test_s14_routing_guard_honours_nested_prefixes`。實際資料證據 ✅（2026-12-01 補登）：合併後排程 build 2026-11-24、2026-11-30 兩次皆通過 `output_routing_errors`，見 §11 |
 | S15 | ✅ | pytest／`npm test`／`npm run e2e`；`e2e/real-data.spec.mjs`「正式資料：?code= 在 index 扣住時顯示詳情，內容等於由 shard 獨立算出的預期值；放行後可搜尋」 |
 | S16 | ✅ | 自動部分 ✅：`tests-js/sw.test.mjs`「S16 sw.js：CACHE 值與基準不同」「…PREFIX、SHELL 清單、data/ 旁路判斷式與基準逐字相同」「…除 CACHE 一行外…」。人工部分 ✅：使用者 2026-11-17 以先前開過舊版的手機確認 Cache Storage 只有 `nhi-price-shell-v4`（無 v3）、SW `activated`，見 §10 |
 | S17 | 已記錄（不設門檻） | `scripts/measure_returning.mjs` 對線上 GitHub Pages（`b6e246c` 部署後），原始數據 `.ai-review/startup-s17.json`，摘要見 §9 |
@@ -121,7 +121,7 @@ S15 判定：✅（real-data smoke 為上表 e2e 之一）。
 - ~~§8.2 藥師目檢~~：已執行（2026-11-17），5 碼全部一致，見 §8。
 - ~~§8.2 手機實機（S16 人工部分）~~：已執行（2026-11-17），通過，見 §10。
 - ~~S17 線上回頭客量測~~：已執行（2026-11-17），見 §9。
-- S14 的實際資料證據（合併後首次排程 build）。
+- ~~S14 的實際資料證據（合併後首次排程 build）~~：已取得（2026-11-24、2026-11-30 排程 build），見 §11。
 - ~~§9 step 8 `/codex-review`~~：已執行（2026-11-17），見 §7。
 
 ## 6. 實作期間已告知使用者的行為變更
@@ -193,7 +193,7 @@ T5 只能證明「斷言從回應送達起算」，無法以變異驗證時序�
 全套：pytest 376／node 316／e2e **327** passed。
 
 判定書所列項目已全數處理；§7 表中各條已依使用者 2026-11-17 裁定改回 ✅。
-**仍不得視為已驗**（未執行，非文件措辭問題）：S14 的實際資料證據（合併後首次排程 build）。見 §5。S16 人工部分見 §10，S17 見 §9。
+~~**仍不得視為已驗**：S14 的實際資料證據（合併後首次排程 build）~~：2026-12-01 補登，見 §11。S16 人工部分見 §10，S17 見 §9。
 
 ## 8. §8.2 藥師目檢（2026-11-17）
 
@@ -252,3 +252,20 @@ T5 只能證明「斷言從回應送達起算」，無法以變異驗證時序�
 未執行（非規格要求，屬額外建議）：飛航模式下重新整理 deep link，確認外殼可從 v4 快取載入。
 
 設計背景：`sw.js` 為 network-first，連網時一律取得線上最新檔案，SW 快取只在離線時使用；故「取得新版外殼」的可觀察證據是快取名稱換成 v4。
+
+## 11. S14 實際資料證據：合併後排程 build（2026-12-01 補登）
+
+依規格，S14 的實際資料證據是合併後的排程 build 本身。來源：`gh run list -w build-data.yml`、`gh run view <id> --log`。
+
+| run | 日期（UTC） | 觸發 | 結果 | 摘要 |
+|---|---|---|---|---|
+| 45144576095 | 2026-11-23 | schedule（主，週一） | ❌ | NHI 健保用藥品項檔下載 `RemoteDisconnected`，重試 6 次（約 13 分鐘）仍失敗 →「✗ 來源錯誤，未寫入任何檔案」。失敗發生在下載階段，**未執行到守門**，不計入 S14 證據 |
+| 45393790140 | 2026-11-24 | schedule（備援，週二） | ✅ | 「✓ 建置完成：225,028 列、45,224 個代號、資料無變動」；verify_upcoming 對帳一致；commit `87ab219` |
+| 46394922377 | 2026-11-30 | schedule（主，週一） | ✅ | 「✓ 建置完成：225,124 列、45,274 個代號、**資料有變動**」；verify_upcoming 對帳一致；commit `0f2a3cf` |
+
+**為何「建置完成」即代表守門通過**：`build_price_history.py` 中 `errors += output_routing_errors(files, shard_map)` 位於 `if errors: raise BuildError(...)` 之前，且不經 `allow_anomaly`（§5.6），兩次成功 run 的 `ANOMALY_FLAG` 皆為空。守門有錯就不會印出「建置完成」，也不會寫檔。11-30 那次的資料有變動，守門檢查的是要發布的新 bytes，證據強度高於 11-24 的無變動批次。
+
+- **判定**：S14 實際資料證據 ✅。
+- **限制**：這兩次 run 證明正常資料可以通過守門；守門擋得住錯誤路由的負向證據仍來自 `tests/test_build.py` 的注入測試（§2）。線上不會、也不應出現路由錯誤的批次。
+- **附帶觀察（非 S14 範圍）**：兩次成功 run 都出現 warning「golden BC26467100 已核對區間 ('2026-10-01', None, '0', 'terminated') 在最新來源中不存在或被改寫」。此 warning 不會讓 build 失敗，待藥師複核是來源改寫還是 fixture 過時。
+- **附帶觀察**：11-23 的重試總時長涵蓋不了來源中斷，由週二備援排程補上，符合備援設計。
