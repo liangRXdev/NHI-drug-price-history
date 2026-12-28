@@ -340,6 +340,12 @@ def blank_rate_checks(stats, prev_meta, cfg):
     return errors, warnings
 
 
+def _golden_key(r):
+    """價格以數值比對：來源只改寫法（`0` → `0.00`）不算改寫；格式錯誤的價格才比原字串。"""
+    value, state = nhi.classify_price(r["rawPrice"])
+    return (r["from"], r["to"], r["rawPrice"] if state == "malformed" else value, r["priceState"])
+
+
 def golden_rewrites(shards, fixtures_dir):
     """已由藥師核對的 golden intervals 若在最新來源中被改寫 → warning 清單（不 fail）。"""
     messages = []
@@ -349,11 +355,10 @@ def golden_rewrites(shards, fixtures_dir):
             continue
         verified = json.loads(path.read_text(encoding="utf-8")).get("intervals", [])
         entry = shards.get(code[:PREFIX_LENGTH], {}).get(code)
-        current = {(r["from"], r["to"], r["rawPrice"], r["priceState"])
-                   for r in (entry or {}).get("records", [])}
+        current = {_golden_key(r) for r in (entry or {}).get("records", [])}
         for iv in verified:
-            key = (iv["from"], iv["to"], iv["rawPrice"], iv["priceState"])
-            if key not in current:
+            if _golden_key(iv) not in current:
+                key = (iv["from"], iv["to"], iv["rawPrice"], iv["priceState"])
                 messages.append(f"golden {code} 已核對區間 {key} 在最新來源中不存在或被改寫")
     return messages
 
