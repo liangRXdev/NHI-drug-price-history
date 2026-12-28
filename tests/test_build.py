@@ -937,3 +937,37 @@ def test_s14_routing_guard_honours_nested_prefixes(placed, fails):
     assert bool(errors) == fails
     if fails:
         assert all("代號不在最長前綴所選的片" in m for m in errors)
+
+
+# ── golden 已核對區間改寫警告 ───────────────────────────────────
+PRICED = {"from": "2025-09-01", "to": "2026-09-30", "rawPrice": "7.40", "priceState": "priced"}
+ENDED = {"from": "2026-10-01", "to": None, "rawPrice": "0", "priceState": "terminated"}
+BROKEN = {"from": "2025-09-01", "to": None, "rawPrice": "abc", "priceState": "malformed"}
+
+
+@pytest.mark.parametrize("verified,change,warns", [
+    (ENDED, {}, False),
+    (ENDED, {"rawPrice": "0.00"}, False),     # 2026-10 來源實際發生的改寫法
+    (PRICED, {"rawPrice": "7.4"}, False),
+    (PRICED, {"rawPrice": "7.50"}, True),
+    (PRICED, {"from": "2025-09-02"}, True),
+    (PRICED, {"to": None}, True),
+    (ENDED, {"rawPrice": "-", "priceState": "suspended"}, True),
+    (ENDED, {"rawPrice": "", "priceState": "missing"}, True),
+    (BROKEN, {}, False),
+    (BROKEN, {"rawPrice": "abd"}, True),
+])
+def test_golden_rewrites_compares_price_by_value(tmp_path, verified, change, warns):
+    code = "BC26467100"
+    (tmp_path / f"golden_{code}.json").write_text(
+        json.dumps({"intervals": [verified]}), encoding="utf-8")
+    shards = {code[:bph.PREFIX_LENGTH]: {code: {"records": [{**verified, **change}]}}}
+    messages = bph.golden_rewrites(shards, tmp_path)
+    assert len(messages) == int(warns)
+    assert all(code in m and repr(verified["rawPrice"]) in m for m in messages)
+
+
+def test_golden_rewrites_warns_when_code_disappears(tmp_path):
+    (tmp_path / "golden_BC26467100.json").write_text(
+        json.dumps({"intervals": [PRICED, ENDED]}), encoding="utf-8")
+    assert len(bph.golden_rewrites({}, tmp_path)) == 2

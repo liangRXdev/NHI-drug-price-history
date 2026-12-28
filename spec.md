@@ -969,7 +969,7 @@ malformedPriceRows、missingPriceRows
 conflictingIntervals / overlapCodes / gapCodes
 openEndedRowAnomalies（§6.8）
 questionMarkCodes（§6.7）
-golden 代號已核對區間被改寫（WARNING）
+golden 代號已核對區間被改寫（WARNING；價格比數值，`0` → `0.00` 不算改寫）
 ```
 
 任一通過條件不成立 → fail：`data/` 與 `status.json` 皆不變、不 commit。不得因 source schema mismatch 產生空資料後自動 commit。
